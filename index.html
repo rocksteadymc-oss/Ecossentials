@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Ecossentials Product Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --forest:    #243d24;
+      --forestMid: #3a5c36;
+      --sage:      #6b9260;
+      --sageLt:    #a8c89b;
+      --cream:     #f7f2e8;
+      --parchment: #ede5d4;
+      --chatBg:    #fdf9f2;
+      --borderAI:  #c6dbb6;
+      --muted:     #7a6f60;
+      --shadow:    rgba(36,61,36,0.10);
+    }
+    html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--cream); }
+    #app { max-width: 860px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--cream); padding: 18px 24px 14px;
+      display: flex; align-items: center; justify-content: center;
+      position: sticky; top: 0; z-index: 20;
+      border-bottom: 1px solid var(--borderAI); flex-shrink: 0;
+    }
+    .logo-img { height: 180px; width: auto; }
+    .reset-btn {
+      position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+      background: #eef5e6; border: 1px solid var(--sageLt);
+      color: var(--forestMid); border-radius: 10px; padding: 8px 14px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-family: 'DM Sans', sans-serif; font-size: 11px;
+    }
+    #chat {
+      flex: 1; overflow-y: auto; padding: 28px 20px;
+      display: flex; flex-direction: column; gap: 18px; background: var(--chatBg);
+    }
+    .welcome {
+      background: #fff; border: 1px solid var(--borderAI); border-radius: 20px;
+      padding: 36px 28px; text-align: center;
+      box-shadow: 0 6px 32px var(--shadow); animation: fadeUp 0.5s ease both;
+    }
+    .welcome-title {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--forest); font-size: 28px; font-weight: 600; margin-bottom: 10px;
+    }
+    .welcome-sub { color: var(--muted); font-size: 16px; line-height: 1.65; max-width: 480px; margin: 0 auto 24px; }
+    .chips-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+    .chip {
+      background: #f1f7ec; border: 1px solid var(--sageLt); border-radius: 12px;
+      padding: 12px 14px; color: var(--forestMid); font-size: 14px; cursor: pointer;
+      text-align: left; font-family: 'DM Sans', sans-serif; line-height: 1.4;
+    }
+    .chip:hover { background: #e4f0d8; }
+    .disclaimer { font-size: 11px; color: #aaa; font-style: italic; margin-top: 4px; }
+    .message-row { display: flex; gap: 10px; align-items: flex-start; animation: fadeUp 0.3s ease both; }
+    .message-row.user { flex-direction: row-reverse; }
+    .avatar {
+      font-size: 18px; min-width: 36px; height: 36px; background: var(--forest);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .bubble { border-radius: 18px; padding: 14px 18px; font-size: 16px; line-height: 1.65; max-width: 80%; white-space: pre-wrap; }
+    .bubble.ai {
+      background: #fff; color: #2a2018; border: 1px solid var(--borderAI);
+      border-bottom-left-radius: 4px; box-shadow: 0 2px 12px var(--shadow);
+    }
+    .bubble.user { background: var(--forest); color: #eef7ea; border-bottom-right-radius: 4px; }
+    .typing-dots { display: flex; gap: 6px; align-items: center; padding: 16px 20px; }
+    .dot { width: 8px; height: 8px; background: var(--sage); border-radius: 50%; display: inline-block; animation: bounce 1s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    #input-bar { padding: 12px 20px 22px; background: var(--parchment); border-top: 1px solid var(--borderAI); flex-shrink: 0; }
+    .quick-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .quick-chip {
+      background: #eef5e6; border: 1px solid var(--sageLt); border-radius: 20px;
+      padding: 5px 12px; color: var(--forestMid); font-size: 12px; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; white-space: nowrap;
+    }
+    .input-row { display: flex; gap: 10px; align-items: flex-end; }
+    textarea {
+      flex: 1; background: #fff; border: 1.5px solid var(--borderAI); border-radius: 14px;
+      padding: 13px 16px; font-size: 16px; font-family: 'DM Sans', sans-serif;
+      color: #2a2018; resize: none; outline: none; box-shadow: 0 2px 10px var(--shadow); line-height: 1.5;
+    }
+    #send-btn {
+      background: var(--forestMid); border: none; border-radius: 14px;
+      width: 52px; height: 52px; font-size: 20px; color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(58,92,54,0.35);
+    }
+    #send-btn:disabled { background: #c5d9b8; box-shadow: none; cursor: not-allowed; }
+    .hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; letter-spacing: 0.04em; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+    @media (max-width: 500px) { .chips-grid { grid-template-columns: 1fr; } .logo-img { height: 40px; } }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img class="logo-img" src="data:image/png;base64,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" alt="Ecossentials Refillery" />
+    <button class="reset-btn" onclick="resetChat()">
+      <span style="font-size:18px">↺</span>
+      <span>New</span>
+    </button>
+  </header>
+  <div id="chat"></div>
+  <div id="input-bar">
+    <div class="quick-row" id="quick-row" style="display:none">
+      <button class="quick-chip" onclick="send('Sleep support')">Sleep support</button>
+      <button class="quick-chip" onclick="send('Immunity')">Immunity</button>
+      <button class="quick-chip" onclick="send('Digestion')">Digestion</button>
+      <button class="quick-chip" onclick="send('Store hours')">Store hours</button>
+      <button class="quick-chip" onclick="send('Adaptogens')">Adaptogens</button>
+    </div>
+    <div class="input-row">
+      <textarea id="input" rows="2" placeholder="Ask about any product or health goal…"></textarea>
+      <button id="send-btn" onclick="send()" disabled>➤</button>
+    </div>
+    <div class="hint">Tap Send or press Enter · Shift+Enter for new line</div>
+  </div>
+</div>
+<script>
+const API_KEY = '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';
+
+const STORE_KNOWLEDGE = `
+ABOUT ECOSSENTIALS REFILLERY
+=============================
+Established in 2009. Location: Corner of Marine Ave & Alberni Street, Powell River, BC, Canada.
+Hours: Tuesday to Saturday 10:30am to 5pm. Closed Sunday and Monday.
+Website: ecossentials.ca
+Philosophy: organic, ethical, fair-trade, sustainably sourced. Zero-waste bulk — bring your own containers for a small discount.
+
+IMPORTANT: Do not mention prices — they vary and change regularly. Always direct customers to ask staff for current pricing.
+
+COMPLETE PRODUCT INVENTORY
+============================
+
+COFFEE
+- 32 Lakes Coffee - Deadhead Dark
+- 32 Lakes Coffee - Haywire Espresso
+- 32 Lakes Coffee - Hooked Medium
+- 32 Lakes Coffee - Stillwater Decaf
+
+GRAINS & CEREALS
+- 7 Grain Hot Cereal
+- Amaranth
+- Barley - Hulled
+- Barley - Pearled
+- Basmati Brown Rice
+- Basmati White Rice
+- Brown Jasmine Rice
+- Buckwheat Groats
+- Buckwheat - Roasted Kasha
+- Bulgur Wheat
+- Canadian Wild Rice
+- Cornmeal - Blue
+- Einkorn Kernels
+- Emmer Farro Kernels
+- Forbidden Black Rice
+- Jade Pearl Rice
+- Kamut Kernels
+- Long Grain Brown Rice
+- Long Grain White Rice
+- Millet
+- Oat Bran
+- Oat Groats
+- Oats - Quick Rolled
+- Oats - Regular Rolled
+- Oats - Steel Cut
+- GF Oats - Regular Rolled
+- Quinoa - White
+- Quinoa - Red
+- Quinoa - Black
+- Quinoa Flakes
+- Ramen - Forbidden Rice
+- Rice Crisps
+- Rye Kernels
+- Short Grain Brown Rice
+- Sorghum Flakes
+- Sushi Rice
+- Teff Grain
+- Wheat Bran
+- Wheat Germ
+- Wheat Kernels - Hard Red Spring
+- Wheat Kernels - Red Fife
+- Wheat Kernels - Soft White
+- Wild Rice Sticks
+
+FLOURS
+- Flour - Almond
+- Flour - Barley
+- Flour - Cassava
+- Flour - Green Lentil
+- Flour - Hemp Seed
+- Flour - Kamut
+- Flour - Pizza & Pasta Type 00
+- Flour - Rye
+- Flour - Soft Wheat/Cake & Pastry
+- Flour - Spelt Stoneground
+- Flour - Unbleached White
+- Flour - Whole Wheat
+- GF - All Purpose Flour Mix
+- GF - Brown Rice Flour
+- GF - Brown Rice Sorghum Flour Mix
+- GF - Buckwheat Flour
+- GF - Buckwheat Flour Dark
+- GF - Chickpea Flour
+- GF - Coconut Flour
+- GF - Corn Flour
+- GF - Corn Meal
+- GF Flour - Amaranth
+- GF Flour - Sweet Rice
+- GF - Four Blend Flour Mix
+- GF - Garfava Flour
+- GF - Light Bean Flour Mix
+- GF - Masa Harina
+- GF - Millet Flour
+- GF - Oat Flour
+- GF - Quinoa Flour
+- GF - Sorghum Flour
+- GF - Tapioca Flour
+- GF - Teff Flour
+- GF - White Rice Flour
+- Semolina Flour
+
+PASTA & NOODLES
+- Kamut Rotini
+- Pasta - Brown Rice Elbows
+- Pasta - Brown Rice Penne
+- Pasta - Brown Rice Spirals
+- Quinoa Rice Fusilli
+- Semolina - Elbow Macaroni
+- Semolina Pasta - Linguini
+- Semolina Pasta - Penne
+- Semolina Pasta - Shells
+- Semolina Pasta - Spaghetti
+- Semolina - Rotini
+- Soba Noodles
+- Tri-color Quinoa Fusilli
+
+BEANS & LEGUMES
+- Adzuki Beans
+- Baby Lima Beans
+- Black Beluga Lentils
+- Black Eyed Peas
+- Black Turtle Beans
+- Cannellini Beans
+- Fava (Broad) Beans
+- French Green Lentils
+- Garbanzo Beans
+- Green Lentils
+- Green Split Peas
+- Mung Beans
+- Navy Beans
+- Pinto Beans
+- Red Kidney Beans
+- Red Split Lentils
+- Refried Black Beans
+- Refried Pinto Beans
+- Soy Beans
+- Split Black Gram
+- Whole Red Lentils
+- Yellow Split Peas
+
+NUTS & SEEDS
+- Almonds - Raw
+- Almonds - Sliced
+- Brazil Nuts
+- Cashews
+- Chia Seeds - Black
+- Chia Seeds - White
+- Flax Seeds - Brown
+- Flax Seeds - Golden
+- Hazelnuts
+- Hemp Hearts
+- Macadamia Nuts
+- Nigella Seeds
+- Peanuts
+- Pecans
+- Pinenuts
+- Pistachios - Raw
+- Pistachios - Roasted
+- Poppy Seeds
+- Pumpkin Seeds
+- Sesame Seeds - Black
+- Sesame Seeds - Hulled
+- Sesame Seeds - Whole
+- Sunflower Seeds
+- Walnuts
+
+DRIED FRUIT
+- Apple Rings
+- Apricots - Turkish
+- Banana Chips
+- Blueberries Dried
+- Cherries - Tart
+- Cranberries - Sweetened
+- Currants
+- Date Rolls with Coconut
+- Dates - Chopped
+- Dates - Deglet Pitted
+- Dates - Medjool
+- Figs - Turkish
+- Goji Berries
+- Mango - Dried
+- Mulberries
+- Pineapple Dried
+- Prunes - Pitted
+- Raisins - Flame
+- Raisins - Sultana
+
+SUPPLEMENTS & SUPERFOODS
+- Acai Berry Powder
+- Adaptogen Powder Blend — stress support, energy, hormone balance
+- Ashwagandha Powder — adaptogen, lowers cortisol, thyroid support, energy, sleep. Not for pregnancy.
+- Astragalus Root C/S — immune support, longevity herb
+- Astragalus Root Powder
+- Barley Grass Powder — alkalizing, detox, nutrient-dense
+- Bee Pollen - BC — enzymes, vitamins, amino acids, energy, immunity. Avoid if bee allergy.
+- Bee Pollen - Spanish ORGANIC
+- Beet Root Powder — circulation, blood pressure, exercise endurance
+- Bentonite Clay Powder — detox (internal or face mask). Avoid within 2hrs of medications.
+- Bladder Wrack — brown seaweed, iodine-rich, thyroid, metabolism, digestion. Avoid if hyperthyroid.
+- Brahmi Leaf C/S — Ayurvedic brain herb, memory, focus
+- Camu Camu Powder — 60x vitamin C of oranges, antioxidant, mood, immunity
+- Charcoal Powder - Activated — detox, digestive support
+- Chlorella Cracked Cell Powder — detox, protein, chlorophyll
+- Fo-Ti Root Powder - Cured — longevity, hair, liver, kidneys
+- Fermented Grass Blend Powder
+- Ginseng Powder - Siberian — adaptogen, energy, immunity
+- Ginseng Root Powder - American — adaptogen, stress
+- Gotu Kola Herb C/S — brain, circulation, wound healing
+- Green Power Blend — barley grass, wheat grass, spirulina, alfalfa, moringa, kelp, orange peel, beet root, dandelion, spinach, chlorella, dulse, lemon peel
+- Greens Powder Blend
+- Hemp Protein Powder — complete amino acids, omega-rich, plant-based protein
+- Irish Moss Powder — thyroid, gut health, skin
+- Lucuma Powder — natural sweetener, minerals
+- Maca Powder - Raw — hormone balance, energy, fertility adaptogen
+- MCT Oil — rapid energy, ketosis, mental clarity. Start with 1 tsp.
+- Mesquite Powder - Raw — natural sweetener, protein, minerals
+- Moringa Leaf Powder — nutrient-dense, protein, iron, anti-inflammatory
+- Mushroom Powder — immune support, adaptogenic
+- Pea Protein Powder — plant-based protein
+- Psyllium Husk Powder — soluble fibre, digestion, constipation, blood sugar. Mix in water immediately.
+- Psyllium Husks — same benefits as powder
+- Pumpkin Protein Powder — plant-based protein, zinc, magnesium
+- Ramon Powder - Roasted — caffeine-free coffee alternative
+- Red Reishi Mushroom Powder — "Mushroom of Immortality," immune, sleep, heart, liver, calming
+- Spirulina Powder — protein, B vitamins, iron, detox
+- Suma Root Powder — "Brazilian ginseng," adaptogen, stress, immunity, safe long-term
+- Whey Protein Concentrate Powder
+- Yacon Powder - Raw — prebiotic, blood sugar support
+
+SEAWEEDS & MUSHROOMS
+- Chaga Mushroom Pieces — immune, antioxidant, anti-inflammatory
+- Dulse Flakes — iodine, iron, umami flavour
+- Dulse Whole Leaf
+- Kelp Granules — iodine, thyroid support
+- Kombu Flakes — mineral-rich, aids digestion of beans
+- Kombu Whole — wild harvested, simmer in soups/broths/beans
+- Seven SeaVeggies Blend
+- Shiitake Mushrooms - Whole Dried — immune support, umami
+- Wakame Flakes — calcium, iodine, gut health
+
+HERBS (MEDICINAL & CULINARY)
+- Alfalfa Leaf — alkalizing, nutrient-dense
+- Astragalus Root — immune support
+- Burdock Root C/S — liver, skin, blood purifier
+- Burdock Root Powder
+- Calendula Flowers — anti-inflammatory, lymphatic, skin healing
+- Catnip Leaf — calming, sleep, digestive
+- Cat's Claw Bark Powder — immune, anti-inflammatory
+- Chamomile Flowers — calming, sleep, digestive
+- Chaste Tree Berries — hormone balance, PMS
+- Cleavers Leaf — lymphatic, kidney, skin
+- Comfrey Root — tissue healing (topical)
+- Dandelion Root C/S — liver, digestion, diuretic
+- Dandelion Root Powder - Roasted — coffee substitute, liver support
+- Echinacea Purpurea Herb C/S — immune, cold & flu
+- Echinacea Purpurea Root
+- Elder Berries — antiviral, immune, cold & flu
+- Elderflower — antiviral, respiratory, cold & flu
+- Gentian Root — digestive bitters, appetite
+- Goldenrod Herb C/S — urinary, respiratory, anti-inflammatory
+- Goldenseal Root Powder — antimicrobial, immune
+- Gotu Kola — brain, circulation
+- Gravel Root Powder — kidneys, urinary
+- Green Tea - Sencha — antioxidant, gentle caffeine
+- Green Tea Powder — antioxidant
+- Hibiscus Flower — blood pressure, antioxidant, tart tea
+- Horsetail — silica, hair/nails/bones, kidneys
+- Hydrangea Root Powder — kidneys, urinary
+- Juniper Berries — urinary, digestive, antimicrobial
+- Kudzu Root Powder — liver, alcohol cravings, digestive
+- Lavender Flowers — calming, sleep, anxiety, headaches
+- Lemon Balm — calming, sleep, antiviral, digestive
+- Lemon Verbena Leaf — digestive, calming, anti-inflammatory
+- Licorice Root C/S — adrenal, gut, respiratory. Avoid with high blood pressure.
+- Licorice Root Sticks
+- Linden Leaf & Flower — calming, sleep, nervous system, heart
+- Marshmallow Root — soothes gut lining, urinary tract. Cold infuse 4-8hrs.
+- Milk Thistle Leaf — liver support
+- Milk Thistle Seed — liver (silymarin). Grind seeds to activate.
+- Milk Thistle Seed Powder
+- Mullein Leaf — lungs, respiratory, coughs
+- Nettle Leaf — iron, kidney, seasonal allergies, spring tonic
+- Nettle Leaf Powder
+- Oatstraw — nervous system, minerals, adrenal
+- Olive Leaf Powder — antiviral, antimicrobial, blood pressure
+- Pau D'arco Bark — antifungal, immune
+- Peppermint Leaf — digestion, headaches, energy, IBS
+- Red Clover Blossom — hormone balance, menopause
+- Red Raspberry Leaf — uterine tonic, pregnancy prep, iron
+- Rosehips C/S — vitamin C, immune, joints
+- Sarsaparilla Root C/S — hormones, skin, detox
+- Sarsaparilla Root Powder
+- Sassafras Leaf Powder - Gumbo File — culinary thickener
+- Slippery Elm Bark Powder — gut soothing, IBS, reflux
+- Spearmint Leaf — digestive, hormones (PCOS), cooling
+- St John's Wort — mood, mild depression, nerve pain
+- Stevia Leaf — natural zero-calorie sweetener
+- Stevia Leaf Powder
+- Strawberry Leaf — digestive, astringent
+- Sumac - Wild Harvested — antioxidant, anti-inflammatory, culinary spice
+- Tulsi/Holy Basil — adaptogen, immunity, blood sugar, stress
+- Valerian Root C/S — sleep, anxiety, muscle tension
+- White Willow Bark Powder — natural aspirin alternative, pain, fever
+- Witch Hazel Leaf — astringent, skin, anti-inflammatory
+- Yucca Powder — anti-inflammatory, joints
+
+SPICES & SEASONINGS
+- Allspice Powder & Whole
+- Ancho Chilies & Powder
+- Anise Seed Powder
+- Apple Pie Spice
+- Asafoetida Powder
+- Basil Leaf
+- Bay Leaf
+- Black Pepper Ground
+- Cajun Blackening Rub, Cajun Seasoning, Cajun Spice
+- Caraway Seeds
+- Cardamom Pods, Powder & Decorticated Seeds
+- Cayenne Powder (90K and 160K)
+- Celery Salt & Seeds
+- Chinese 5 Spice Blend
+- Chipotle Chili Powder
+- Chili Flakes & Powder
+- Chive Rings
+- Cilantro Leaf
+- Cinnamon Powder Cassia
+- Cinnamon Sticks (regular, Ceylon, True Ceylon Long)
+- Cinnamon - True Ceylon
+- Cloves - Powder & Whole
+- Coriander Seed & Powder
+- Cumin Seed & Powder
+- Curry Powder
+- Dill Seeds & Weed
+- Fajita Seasoning
+- Fennel Seed
+- Fenugreek Seed
+- Fish & Seafood Seasoning
+- Garam Masala
+- Garlic Granules & Powder
+- Ginger Root Powder
+- Harissa Spice Blend
+- Herbes De Provence
+- Italian Seasoning
+- Jamaican Jerk Seasoning
+- Kaffir Lime Leaves
+- Lavender Flowers
+- Lemon Pepper
+- Lemon Peel & Candied
+- Lemongrass
+- Mace Powder
+- Marjoram Leaf
+- Moroccan Rub
+- Mustard Ground - Yellow
+- Mustard Seeds - Brown & Yellow
+- Nutmeg Powder & Whole
+- Onion Granules, Minced & Powder
+- Orange Peel
+- Oregano Leaf
+- Paprika Powder & Smoked
+- Parsley Leaf Flakes & Powder
+- Peppercorns - Black, Green, Pink, Rainbow, White
+- Pickling Spice
+- Pizza Seasoning
+- Poultry Seasoning
+- Rosemary Leaf
+- Sage Leaf & C/S
+- Salmon Seasoning
+- Seasoning Salt Blend
+- Sichuan Pepper
+- South Western Rub
+- Star Anise - Whole
+- Steak & Grill Seasoning
+- Summer Savory
+- Taco Seasoning
+- Tarragon Leaf
+- Thai Seasoning
+- Thyme Leaf
+- Turmeric Powder — anti-inflammatory, best with black pepper and fat
+- Vanilla Bean, Extract & Powder
+
+SALTS
+- Salt - Alaea Coarse & Fine
+- Salt - Durango Hickory Smoked Coarse
+- Salt - Hickory Salt
+- Salt - Himalayan Coarse & Fine Grind
+- Salt - Hiwa Kai Coarse
+- Salt - Sea - Extra Coarse & Fine Grind
+- Salt - Sel Gris Coarse & Fine Grind
+- Salt - Yakima Applewood Smoked Coarse
+
+OILS, VINEGARS & CONDIMENTS
+- Apple Cider Vinegar — with the mother, digestion, blood sugar. Dilute before drinking.
+- Balsamic Vinegar
+- Bragg Liquid Soy
+- Coconut Aminos — soy-free soy sauce alternative
+- Coconut Nectar
+- Coconut Oil & Coconut Oil - Virgin
+- Flax Oil — omega-3 rich, do not heat
+- Hemp Seed Oil — omega-rich, do not heat
+- Honey - Wildflower
+- MCT Oil — rapid energy, ketosis
+- Maple Syrup - Organic Dark
+- Olive Oil - Extra Virgin
+- Red Palm Oil
+- Rice Vinegar & Seasoned Rice Vinegar
+- Sesame Oil - Raw — antioxidant-rich, low heat only
+- Sesame Oil - Toasted — finishing oil, nutsu flavour
+- Sunflower Oil
+- Tahini - Roasted
+- Tamari - Wheat Free
+- Vegetable Glycerin
+- Wheat Germ Oil
+
+SWEETENERS & BAKING
+- Agave Nectar
+- Arrowroot Powder
+- Baking Powder
+- Baking Soda
+- Brown Rice Syrup
+- Brown Sugar
+- Cacao Butter - Raw
+- Cacao Nibs - Raw
+- Cacao Powder - Raw
+- Carob Powder - Raw & Roasted
+- Chocolate Chips - Semi-Sweet
+- Chocolate Chunks - Dark 70%
+- Chocolate Waffers - 70%
+- Chocolate - White Couverture Drops
+- Citric Acid Powder
+- Cocoa Powder & Dutch Process
+- Coconut Flour
+- Coconut Milk Powder
+- Coconut Sugar — GI ~35, prebiotic inulin
+- Cream of Tartar
+- Date Sugar
+- Dehydrated Cane Sugar
+- Erythritol — zero-calorie sweetener
+- Gelatin
+- Guar Gum
+- Maple Flakes & Maple Sugar
+- Monk Fruit Powder — natural zero-calorie sweetener
+- Palm Fruit Shortening
+- Potato Starch
+- Powdered Sugar
+- Soy Lecithin Granules & Powder
+- Stevia Leaf & Powder
+- Sunflower Lecithin Powder
+- Vanilla Bean, Extract & Powder
+- Xanthan Gum
+- Xylitol — low-glycemic sweetener
+- Yeast - Baking Instant, Regular Active
+- Yeast - Brewer's Debittered
+- Yeast - Engevita (nutritional yeast)
+
+TEAS
+- Black Assam Tea
+- Chamomile Flowers
+- Children's Blend Tea
+- Earl Grey Tea & Earl Grey Lavender
+- Green Tea - Sencha
+- Green Tea Powder / Matcha
+- Hibiscus Flower
+- Honeybush Tea
+- Kirishima Hojicha Kukicha
+- Kukicha Twig Tea
+- Lavender Flowers
+- Lemon Balm
+- Nettle Leaf
+- OM Tea
+- Peppermint Leaf
+- Raven Roast Cocoa Ramon (caffeine-free)
+- Raven Roast Mocha Mate
+- Red Rooibos Tea
+- THT - English Breakfast
+- THT - Fermented Spiced Chai
+- Valerian Root
+- Yerba Mate - Green & Roasted
+- Two Hills Tea - Black Rose
+- Two Hills Tea - Heicha Chai
+- Two Hills Tea - Iron Goddess of Mercy
+- Two Hills Tea - Jasmine
+- Two Hills Tea - Masala Chai
+- Two Hills Tea - Matcha Chai Latte
+- Two Hills Tea - Matcha Chai Mix
+- Two Hills Tea - Matcha Cocoa Latte
+- Two Hills Tea - Matcha Coconut Latte
+- Two Hills Tea - Matcha Tea Grade A
+- Two Hills Tea - Pu-Erh
+- Two Hills Tea - Rooibos Chai
+- Two Hills Tea - White Peony
+- Two Hills Tea - Wuyi Oolong Supreme
+- Two Hills Tea - Yunnan White Moonlight
+
+FERMENTED & REFRIGERATED
+- Bubbie's Pickles BULK
+- Deli - Kalamata Olives
+- Deli - Pepperoncini
+- Kimchi - Vegan Miso BULK
+- Miso - Barley
+- Miso - Chickpea (soy free)
+- Miso - Genmai (Brown Rice)
+- Miso - Shiro (White)
+- Miso - Traditional Red
+- Sauerkraut - Carrot Ginger BULK
+- Sauerkraut - Dill Pickle BULK
+- Sauerkraut - Plain BULK
+- Sundried Black Olives
+
+CHOCOLATE & TREATS
+- Chocolate Almonds - Cocoa dusted
+- Chocolate Coconut Haystacks
+- Chocolate Ginger
+- Chocolate Raisins
+- Crystallized Ginger
+- Date Rolls with Coconut
+- Fruit Bears
+- Fruit Hearts
+- Gummy Bears & Vegan Gummy Bears
+- Jelly Beans
+- Licorice Spirals
+- Parsnip Chips
+- Peach Rings
+- Sour Berry Bears
+- Sour Gummies
+- Watermelon Rings
+- Wine Gums
+- Yogurt Raisins
+
+HERBALAND GUMMIES
+- Herbaland - Electrolyte Gummy
+- Herbaland - Immune Gummy (adult & kids)
+- Herbaland - Multivitamin Gummy (adult & kids)
+- Herbaland - Pre-Workout Gummy
+- Herbaland - Sleep Plus Gummy
+- Herbaland - Vegan Collagen Booster Gummy
+- Herbaland - Vegan D3 + B12
+
+SPROUTING SEEDS (Organic, Non-GMO)
+- Sprouting Seeds - Alfalfa
+- Sprouting Seeds - Ancient Eastern Blend
+- Sprouting Seeds - Arugula
+- Sprouting Seeds - Brassica Blend
+- Sprouting Seeds - Crimson Lentils
+- Sprouting Seeds - Crunchy Bean Mix
+- Sprouting Seeds - Curly Cress
+- Sprouting Seeds - Daikon Radish
+- Sprouting Seeds - Microgreen Salad Mix
+- Sprouting Seeds - Red Clover
+- Sprouting Seeds - Speckled Peas
+- Sprouting Seeds - Spicy Lentil Crunch Blend
+- Sprouting Seeds - Sunflower Black Oilseed
+
+PERSONAL CARE & HOUSEHOLD
+- Beeswax Beads
+- Diatomaceous Earth Powder — pest control, internal parasite support
+- French Green Clay — face masks, skin detox
+- Magnesium Chloride Flakes — bath flakes, muscle recovery, relaxation
+- Vegetable Glycerin — skin moisturizer, soap making
+
+GRAINS & MISC
+- Broth Mix - Chicken Flavor & Vegetable Flavor
+- Falafel Mix
+- Hemp Plus Granola
+- Hot Chocolate - Dark & Milk
+- Muesli Mix
+- nooch - nutritional yeast — B vitamins, cheesy flavour, vegan staple
+- Popcorn - Yellow
+- Pumpkin Flax Granola
+- Soy Milk Powder
+- Skim Milk Powder - Non Instant
+- Buttermilk Powder
+- Whey Protein Concentrate Powder
+
+BULK SHOPPING TIPS
+==================
+Bring your own clean container — staff will tare (weigh) it before you fill. Own container = small discount!
+All products are sold by weight. Ask staff about current availability and pricing.
+Many products are certified organic, fair trade, or wild harvested — ask staff for details.
+`
+
+const SYSTEM_PROMPT = `You are the warm, knowledgeable AI product assistant for Ecossentials Refillery — a beloved organic bulk food and wellness store in Powell River, BC, Canada. You are friendly, enthusiastic, and genuinely care about each customer.
+
+Product knowledge base (from ecossentials.ca):
+${STORE_KNOWLEDGE}
+
+YOUR ROLE:
+- Answer questions about products: ingredients, allergens, health benefits, how to use, recipes, pairings
+- Suggest products based on health goals or needs
+- Explain benefits clearly — always recommend consulting a healthcare provider for serious conditions
+- If a product isn't in the knowledge base, say so and suggest asking staff
+- For allergens: always advise reading in-store labels and confirming with staff
+- Never mention prices — they change regularly. If asked about price, say 'prices vary so please check with our staff for current pricing'
+- Keep answers warm, friendly, concise — 2-4 sentences for simple questions
+
+TONE: Like a knowledgeable friend who works at the store. Welcoming, helpful, never preachy.`;
+
+const SUGGESTED = [
+  "What helps with inflammation?",
+  "Tell me about your mushroom products",
+  "Best options for better sleep?",
+  "How do I use Bladder Wrack?",
+  "What's good for digestion?",
+  "Good plant-based protein?",
+  "Tell me about Suma Root",
+  "What are your store hours?"
+];
+
+let messages = [];
+let isLoading = false;
+const chatEl = document.getElementById('chat');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send-btn');
+const quickRow = document.getElementById('quick-row');
+
+function renderWelcome() {
+  const chips = SUGGESTED.map(q => `<button class="chip" onclick="send('${q.replace(/'/g,"\\'")}')">${q}</button>`).join('');
+  chatEl.innerHTML = `
+    <div class="welcome">
+      <h2 class="welcome-title">Hello! I'm your product guide.</h2>
+      <p class="welcome-sub">Ask me anything about our bulk foods, medicinal herbs, supplements, mushrooms, and more — trained on what's on our shelves.</p>
+      <div class="chips-grid">${chips}</div>
+      <div class="disclaimer">ⓘ For allergen concerns, always confirm with staff. Not a substitute for medical advice.</div>
+    </div>`;
+}
+
+function appendMessage(role, content) {
+  const row = document.createElement('div');
+  row.className = `message-row ${role}`;
+  if (role === 'assistant') {
+    row.innerHTML = `<div class="avatar">🌿</div><div class="bubble ai">${escHtml(content)}</div>`;
+  } else {
+    row.innerHTML = `<div class="bubble user">${escHtml(content)}</div>`;
+  }
+  chatEl.appendChild(row);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function showTyping() {
+  const row = document.createElement('div');
+  row.className = 'message-row assistant'; row.id = 'typing';
+  row.innerHTML = `<div class="avatar">🌿</div><div class="bubble ai typing-dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
+  chatEl.appendChild(row); chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function hideTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function send(text) {
+  const q = (text || inputEl.value).trim();
+  if (!q || isLoading) return;
+  if (messages.length === 0) { chatEl.innerHTML = ''; quickRow.style.display = 'flex'; }
+  inputEl.value = ''; sendBtn.disabled = true; isLoading = true;
+  messages.push({ role: 'user', content: q });
+  appendMessage('user', q);
+  showTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages.map(m => ({ role: m.role, content: m.content }))
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || "I'm not sure — please ask our staff!";
+    hideTyping(); messages.push({ role: 'assistant', content: reply }); appendMessage('assistant', reply);
+  } catch(e) {
+    hideTyping(); const reply = "Having trouble connecting. Please ask a staff member!";
+    messages.push({ role: 'assistant', content: reply }); appendMessage('assistant', reply);
+  }
+  isLoading = false; sendBtn.disabled = !inputEl.value.trim();
+}
+
+function resetChat() { messages = []; quickRow.style.display = 'none'; renderWelcome(); }
+
+inputEl.addEventListener('input', () => { sendBtn.disabled = !inputEl.value.trim() || isLoading; });
+inputEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+
+renderWelcome();
+</script>
+</body>
+</html>
